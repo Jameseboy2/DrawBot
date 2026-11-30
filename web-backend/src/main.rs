@@ -1,4 +1,5 @@
 pub mod app_state;
+pub mod config;
 pub mod routes;
 
 use crate::app_state::AppState;
@@ -20,6 +21,8 @@ use uuid::Uuid;
 #[allow(clippy::unwrap_used)]
 #[tokio::main]
 async fn main() {
+    let _ = dotenvy::dotenv();
+
     let file_appender = tracing_appender::rolling::daily("logs", "server.log");
     let (non_blocking_file, _guard) = tracing_appender::non_blocking(file_appender);
     tracing_subscriber::registry()

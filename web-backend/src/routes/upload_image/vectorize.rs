@@ -16,21 +16,10 @@ use opencv::imgproc::approx_poly_dp;
 #[cfg(not(feature = "server"))]
 use opencv::imgproc::arc_length;
 
-// Controls the strength of the image blurring, which mostly reduces the level of detail the robot
-// will try to draw. Must be an odd number. Values above 9 start to drop important details.
-const BLUR_STRENGTH: i32 = 9;
-
-// Controls the aggressiveness of the line smoothing: higher = smoother/fewer points,
-// lower = more detailed. Values above around 0.0002 to 0.001 start to produce artifacts in the
-// form of random straight lines crossing the image.
-const SMOOTHING_EPSILON: f64 = 0.0002;
-
-// The minimum arc perimeter in pixels. Arcs smaller than this will be discarded.
-const MIN_ARC_PERIMETER: f64 = 15.0;
-
 #[allow(clippy::missing_errors_doc)]
 pub fn vectorize_image(image_bytes: &impl ToInputArray) -> Result<Vec<String>> {
     tracing::debug!("Starting image vectorization.");
+    let config = crate::config::config();
     let img = imgcodecs::imdecode(image_bytes, imgcodecs::IMREAD_COLOR)?;
 
     if img.empty() {
@@ -62,7 +51,7 @@ pub fn vectorize_image(image_bytes: &impl ToInputArray) -> Result<Vec<String>> {
     imgproc::gaussian_blur(
         &gray,
         &mut blurred,
-        Size::new(BLUR_STRENGTH, BLUR_STRENGTH),
+        Size::new(config.blur_strength, config.blur_strength),
         0.0,
         0.0,
         opencv::core::BORDER_DEFAULT,
@@ -72,7 +61,7 @@ pub fn vectorize_image(image_bytes: &impl ToInputArray) -> Result<Vec<String>> {
     imgproc::gaussian_blur(
         &gray,
         &mut blurred,
-        Size::new(BLUR_STRENGTH, BLUR_STRENGTH),
+        Size::new(config.blur_strength, config.blur_strength),
         0.0,
         0.0,
         opencv::core::BORDER_DEFAULT,
@@ -96,12 +85,12 @@ pub fn vectorize_image(image_bytes: &impl ToInputArray) -> Result<Vec<String>> {
     for contour in raw_contours {
         // Filter out tiny noise contours based on arc length (perimeter).
         let perimeter = arc_length(&contour, true)?;
-        if perimeter < MIN_ARC_PERIMETER {
+        if perimeter < config.min_arc_perimeter {
             continue;
         }
 
         // Apply Douglas-Peucker approximation to smooth the curve.
-        let epsilon = SMOOTHING_EPSILON * perimeter;
+        let epsilon = config.smoothing_epsilon * perimeter;
         let mut approx = Vector::<Point>::new();
         approx_poly_dp(&contour, &mut approx, epsilon, true)?;
 
