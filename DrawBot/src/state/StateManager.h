@@ -8,6 +8,8 @@ class StateManager {
 public:
     StateManager();
 
+    [[nodiscard]] BotState get_bot_state() const;
+
     void set_bot_state(BotState bot_state);
 
     void handle_ready_button_pressed();

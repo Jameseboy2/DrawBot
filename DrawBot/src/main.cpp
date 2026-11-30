@@ -30,7 +30,8 @@ void main_setup() {
 
 void main_loop() {
     static auto state_manager = StateManager();
-    static auto last_button_press = millis();
+    static unsigned long last_button_press = 0;
+    static unsigned long last_bot_move = 0;
 
     if (ready_button_pressed) {
         ready_button_pressed = false;
@@ -44,7 +45,20 @@ void main_loop() {
 
     state_manager.poll_server_if_due();
 
-    delay(1);
+    // This happening synchronously with the wifi code means that the bot will stutter/pause about once a minute
+    // whenever it polls. Unfortunately, fixing this without hardware changes is non-trivial because the ESP8266
+    // has poor library support, and we can't just disable the wifi while moving because we need to keep fetching
+    // new command pages.
+    if (state_manager.get_bot_state() == BotState::Working) {
+        const auto now = millis();
+        const auto elapsed = now - last_bot_move;
+        if (elapsed < PositionManager::PULSE_DELAY) {
+            delayMicroseconds(PositionManager::PULSE_DELAY - elapsed);
+        }
+        state_manager.move_half_pulse();
+    } else {
+        delay(1);
+    }
 }
 
 void IRAM_ATTR handle_ready_button() {

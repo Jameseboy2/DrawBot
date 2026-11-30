@@ -13,6 +13,10 @@ StateManager::StateManager()
     NetworkManager::connect();
 }
 
+BotState StateManager::get_bot_state() const {
+    return m_bot_state;
+}
+
 /// Sets the bot state, automatically updating the LED and the remote server.
 void StateManager::set_bot_state(const BotState bot_state) {
     m_bot_state = bot_state;
@@ -51,7 +55,7 @@ void StateManager::poll_server_if_due() {
     } else {
         unsigned long poll_interval_ms = 5000;
         if (m_bot_state == BotState::Working) {
-            poll_interval_ms = 30000;
+            poll_interval_ms = 50000;
         }
 
         if (millis() - m_last_poll_time > poll_interval_ms) {
