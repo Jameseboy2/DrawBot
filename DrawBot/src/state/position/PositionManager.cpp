@@ -46,7 +46,6 @@ void PositionManager::begin_move_to_point(Point target) {
 
     const long target_steps_left = get_left_cable_len_steps(target.x, target.y);
     const long target_steps_right = get_right_cable_len_steps(target.x, target.y);
-    Serial.printf("Moving to %f, %f (steps: %ld, %ld)\n", target.x, target.y, target_steps_left, target_steps_right);
 
     const long delta_steps_left = target_steps_left - m_left_cable_steps;
     const long delta_steps_right = target_steps_right - m_right_cable_steps;
@@ -109,50 +108,52 @@ void PositionManager::clamp_point_to_safe_area(Point &point) {
     point.y = std::clamp(point.y, BOARD_EDGE_SAFETY_MARGIN_MM, BOARD_HEIGHT_MM - BOARD_EDGE_SAFETY_MARGIN_MM);
 }
 
-double PositionManager::get_left_cable_len_mm(const double x, const double y) {
-    const double left_cable_hook_x = x - BOT_CABLE_HOOK_OFFSET_X_MM;
-    const double left_cable_hook_y = y - BOT_CABLE_HOOK_OFFSET_Y_MM;
+float PositionManager::get_left_cable_len_mm(const float x, const float y) {
+    const float left_cable_hook_x = x - BOT_CABLE_HOOK_OFFSET_X_MM;
+    const float left_cable_hook_y = y - BOT_CABLE_HOOK_OFFSET_Y_MM;
 
     return std::sqrt(left_cable_hook_x * left_cable_hook_x + left_cable_hook_y * left_cable_hook_y);
 }
 
-double PositionManager::get_right_cable_len_mm(const double x, const double y) {
-    const double right_cable_hook_x = x + BOT_CABLE_HOOK_OFFSET_X_MM;
-    const double right_cable_hook_y = y - BOT_CABLE_HOOK_OFFSET_Y_MM;
+float PositionManager::get_right_cable_len_mm(const float x, const float y) {
+    const float right_cable_hook_x = x + BOT_CABLE_HOOK_OFFSET_X_MM;
+    const float right_cable_hook_y = y - BOT_CABLE_HOOK_OFFSET_Y_MM;
 
-    const double d_hook_x = BOARD_WIDTH_MM - right_cable_hook_x;
+    const float d_hook_x = BOARD_WIDTH_MM - right_cable_hook_x;
     return std::sqrt(d_hook_x * d_hook_x + right_cable_hook_y * right_cable_hook_y);
 }
 
-long PositionManager::get_left_cable_len_steps(const double x, const double y) {
+long PositionManager::get_left_cable_len_steps(const float x, const float y) {
     return len_mm_to_steps(get_left_cable_len_mm(x, y));
 }
 
-long PositionManager::get_right_cable_len_steps(const double x, const double y) {
+long PositionManager::get_right_cable_len_steps(const float x, const float y) {
     return len_mm_to_steps(get_right_cable_len_mm(x, y));
 }
 
-long PositionManager::len_mm_to_steps(const double length_mm) {
+long PositionManager::len_mm_to_steps(const float length_mm) {
     return std::lround(length_mm * STEPS_PER_MM);
 }
 
-double PositionManager::steps_to_len_mm(const long steps) {
-    return static_cast<double>(steps) / STEPS_PER_MM;
+float PositionManager::steps_to_len_mm(const long steps) {
+    return static_cast<float>(steps) / STEPS_PER_MM;
 }
 
 Point PositionManager::current_position() const {
-    constexpr double width_diff = BOARD_WIDTH_MM - BOT_CABLE_HOOK_OFFSET_X_MM * 2.0;
+    constexpr float width_diff = BOARD_WIDTH_MM - BOT_CABLE_HOOK_OFFSET_X_MM * 2.0;
 
-    const double left_side = steps_to_len_mm(m_left_cable_steps);
-    const double right_side = steps_to_len_mm(m_right_cable_steps);
+    const float left_side = steps_to_len_mm(m_left_cable_steps);
+    const float right_side = steps_to_len_mm(m_right_cable_steps);
 
     const auto left_hook_x = (
                                  left_side * left_side
                                  - right_side * right_side
                                  + width_diff * width_diff
-                             ) / (2.0 * width_diff);
+                             ) / (2.0f * width_diff);
 
-    const double hooks_y = std::sqrt(std::max(0.0, left_side * left_side - left_hook_x * left_hook_x));
+    const float hooks_y = (
+        std::sqrt(std::max(0.0f, left_side * left_side - left_hook_x * left_hook_x))
+    );
 
     return {left_hook_x + BOT_CABLE_HOOK_OFFSET_X_MM, hooks_y + BOT_CABLE_HOOK_OFFSET_Y_MM};
 }

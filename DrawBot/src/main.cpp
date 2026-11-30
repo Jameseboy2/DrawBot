@@ -45,12 +45,14 @@ void main_loop() {
 
     state_manager.poll_server_if_due();
 
-    // This happening synchronously with the wifi code means that the bot will stutter/pause about once a minute
+    // This happening synchronously with the wifi code means that the bot will stutter/pause every so often
     // whenever it polls. Unfortunately, fixing this without hardware changes is non-trivial because the ESP8266
     // has poor library support, and we can't just disable the wifi while moving because we need to keep fetching
     // new command pages.
+    // In practical terms, this mostly just means that we have to run the bot at about half the speed that we would
+    // be able to otherwise.
     if (state_manager.get_bot_state() == BotState::Working) {
-        const auto now = millis();
+        const auto now = micros();
         const auto elapsed = now - last_bot_move;
         if (elapsed < PositionManager::PULSE_DELAY) {
             delayMicroseconds(PositionManager::PULSE_DELAY - elapsed);

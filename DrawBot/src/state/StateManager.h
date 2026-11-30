@@ -31,4 +31,5 @@ private:
     bool m_using_page_a;
     bool m_needs_next_page;
     int m_next_page_number;
+    bool m_reset_waiting_to_go_home;
 };

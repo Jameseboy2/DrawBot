@@ -9,7 +9,8 @@ StateManager::StateManager()
       m_last_poll_time(millis()),
       m_using_page_a(true),
       m_needs_next_page(false),
-      m_next_page_number(0) {
+      m_next_page_number(0),
+      m_reset_waiting_to_go_home(false) {
     NetworkManager::connect();
 }
 
@@ -35,7 +36,7 @@ void StateManager::handle_ready_button_pressed() {
         set_bot_state(BotState::ReadyForJob);
     } else {
         set_bot_state(BotState::Resetting);
-        m_position_manager.begin_move_to_home();
+        m_reset_waiting_to_go_home = true;
     }
 }
 
@@ -86,6 +87,9 @@ void StateManager::move_half_pulse() {
     if (m_bot_state == BotState::Resetting) {
         if (m_position_manager.movement_is_in_progress()) {
             m_position_manager.move_half_pulse();
+        } else if (m_reset_waiting_to_go_home) {
+            m_reset_waiting_to_go_home = false;
+            m_position_manager.begin_move_to_home();
         } else {
             set_bot_state(BotState::AwaitingReadyButton);
         }
@@ -93,22 +97,22 @@ void StateManager::move_half_pulse() {
 
     if (m_bot_state == BotState::Working) {
         if (!m_position_manager.movement_is_in_progress()) {
-            CommandPage &current_page = m_command_page_b;
+            CommandPage *current_page = &m_command_page_b;
             if (m_using_page_a) {
-                current_page = m_command_page_a;
+                current_page = &m_command_page_a;
             }
 
-            if (current_page.empty()) {
+            if (current_page->empty()) {
                 m_needs_next_page = true;
                 m_using_page_a = !m_using_page_a;
 
                 if (m_using_page_a) {
-                    current_page = m_command_page_a;
+                    current_page = &m_command_page_a;
                 } else {
-                    current_page = m_command_page_b;
+                    current_page = &m_command_page_b;
                 }
 
-                if (current_page.empty()) {
+                if (current_page->empty()) {
                     set_bot_state(BotState::Resetting);
                     m_position_manager.begin_move_to_home();
                     m_position_manager.move_half_pulse();
@@ -116,7 +120,7 @@ void StateManager::move_half_pulse() {
                 }
             }
 
-            const auto next_command = current_page.take_next_command();
+            const auto next_command = current_page->take_next_command();
             if (next_command == nullptr) {
                 Serial.println("ERROR: StateManager::move_half_pulse: next_command is nullptr");
                 set_bot_state(BotState::Resetting);
@@ -126,7 +130,7 @@ void StateManager::move_half_pulse() {
             }
 
             const auto next_command_point = next_command->to_board_point(
-                current_page.get_image_width(), current_page.get_image_height()
+                current_page->get_image_width(), current_page->get_image_height()
             );
             // TODO: handle marker up/down
             if (next_command->type == 'M') {
@@ -135,7 +139,7 @@ void StateManager::move_half_pulse() {
                 m_position_manager.begin_straight_move_to_point(next_command_point); // line
             } else {
                 Serial.printf(
-                    "ERROR: StateManager::move_half_pulse: next_command_type not supported (%c)",
+                    "ERROR: StateManager::move_half_pulse: next_command_type not supported (%c)\n",
                     next_command->type
                 );
                 return;

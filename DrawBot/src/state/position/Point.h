@@ -5,9 +5,9 @@
 /// Specifies where the marker should go, not one of the cable hooks.
 class Point {
 public:
-    Point(const double x, const double y) : x(x), y(y) {
+    Point(const float x, const float y) : x(x), y(y) {
     }
 
-    double x;
-    double y;
+    float x;
+    float y;
 };

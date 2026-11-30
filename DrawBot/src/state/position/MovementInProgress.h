@@ -27,8 +27,8 @@ struct StraightMovementInProgress {
 
     Point start_point;
 
-    int dx;
-    int dy;
+    float dx;
+    float dy;
 
     int segment_count;
     int iteration;
