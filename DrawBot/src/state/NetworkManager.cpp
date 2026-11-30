@@ -25,7 +25,7 @@ void NetworkManager::connect() {
 }
 
 /// Posts to /bot-poll, providing the current bot status and not requesting anything in particular.
-/// Parses into command_page, if a command page is received and command_page is provided.
+/// Parses into command_page if command_page is provided and a command page is received.
 void NetworkManager::passive_poll_server(const BotState bot_state, CommandPage *command_page) {
     const char *payload;
     switch (bot_state) {
@@ -34,6 +34,7 @@ void NetworkManager::passive_poll_server(const BotState bot_state, CommandPage *
         case BotState::ReadyForJob:
             payload = R"({"status":"Available"})";
         case BotState::Working:
+        case BotState::Resetting:
             payload = R"({"status":"Working"})";
         default:
             payload = R"({"status":"Error"})";
@@ -43,7 +44,7 @@ void NetworkManager::passive_poll_server(const BotState bot_state, CommandPage *
 }
 
 /// Posts to /bot-poll, requesting a specific command page of the current image.
-/// Passes the response to command_page.make_from_response if a page is received.
+/// Passes the response into command_page if a page is received.
 ///
 /// Should only be used when the bot state is Working. To get the first page (#0), use passive_poll_server
 /// when the bot state is ReadyForJob.

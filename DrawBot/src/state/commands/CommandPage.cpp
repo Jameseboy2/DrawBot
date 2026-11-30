@@ -1,15 +1,13 @@
-#include "../CommandPage.h"
+#include "CommandPage.h"
 
 #include <climits>
 
-#include "../CommandParser.h"
-#include "../MoveCommand.h"
+#include "CommandParser.h"
+#include "MoveCommand.h"
 
 /// Clears the page and parses a new page straight from the stream.
 void CommandPage::parse_from_response(WiFiClient &response_stream, const int response_size) {
-    m_command_count = 0;
-    m_cursor = 0;
-    m_parse_failed = false;
+    this->clear();
 
     auto parser = CommandParser();
     uint32_t last_receive_time = millis();
@@ -72,10 +70,17 @@ void CommandPage::parse_from_response(WiFiClient &response_stream, const int res
             parser.state() == ParseState::Done
         );
         // Clear the command page so it's more obvious if an invalid page is accidentally used.
-        m_image_width = 1;
-        m_image_height = 1;
-        m_command_count = 0;
+        this->clear();
+        m_parse_failed = true;
     }
+}
+
+void CommandPage::clear() {
+    m_command_count = 0;
+    m_cursor = 0;
+    m_image_width = 1;
+    m_image_height = 1;
+    m_parse_failed = false;
 }
 
 void CommandPage::handle_parser_result(const CommandParser &parser, const ParseResult parse_result) {
@@ -118,7 +123,7 @@ void CommandPage::handle_parser_result(const CommandParser &parser, const ParseR
 }
 
 /// Returns the next unexecuted command, or nullptr if the page has no more commands.
-const MoveCommand *CommandPage::next_command() {
+const MoveCommand *CommandPage::take_next_command() {
     if (m_cursor >= m_command_count) {
         return nullptr;
     }

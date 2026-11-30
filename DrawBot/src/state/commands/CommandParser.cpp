@@ -1,4 +1,4 @@
-#include "../CommandParser.h"
+#include "CommandParser.h"
 
 ParseResult CommandParser::read_char(const char c) {
     switch (m_state) {

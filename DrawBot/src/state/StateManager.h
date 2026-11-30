@@ -2,24 +2,31 @@
 
 #include "BotState.h"
 #include "NetworkManager.h"
+#include "position/PositionManager.h"
 
 class StateManager {
 public:
     StateManager();
 
-    [[nodiscard]] BotState get_state() const { return m_bot_state; }
+    void set_bot_state(BotState bot_state);
 
-    void set_state(BotState bot_state);
+    void handle_ready_button_pressed();
 
     void poll_server_if_due();
 
-    void poll_server();
+    void move_half_pulse();
 
 private:
+    void poll_server();
+
     BotState m_bot_state;
     NetworkManager m_network_manager;
+    PositionManager m_position_manager;
     unsigned long m_last_poll_time;
 
-    CommandPage command_page_a;
-    CommandPage command_page_b;
+    CommandPage m_command_page_a;
+    CommandPage m_command_page_b;
+    bool m_using_page_a;
+    bool m_needs_next_page;
+    int m_next_page_number;
 };

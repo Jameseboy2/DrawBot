@@ -2,8 +2,8 @@
 
 #include <WiFiClient.h>
 
-#include "../CommandParser.h"
-#include "../MoveCommand.h"
+#include "CommandParser.h"
+#include "MoveCommand.h"
 
 class CommandPage {
 public:
@@ -12,13 +12,15 @@ public:
 
     void parse_from_response(WiFiClient &response_stream, int response_size);
 
-    [[nodiscard]] bool empty() const { return m_command_count == 0; }
+    void clear();
+
+    [[nodiscard]] bool empty() const { return m_cursor >= m_command_count; }
     [[nodiscard]] bool parse_failed() const { return m_parse_failed; }
 
     [[nodiscard]] int get_image_width() const { return m_image_width; }
     [[nodiscard]] int get_image_height() const { return m_image_height; }
 
-    const MoveCommand *next_command();
+    [[nodiscard]] const MoveCommand *take_next_command();
 
 private:
     void handle_parser_result(const CommandParser &parser, ParseResult parse_result);

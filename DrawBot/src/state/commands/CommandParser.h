@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <optional>
 
-#include "../MoveCommand.h"
+#include "MoveCommand.h"
 
 enum class ParseResult: uint8_t {
     Continue,
