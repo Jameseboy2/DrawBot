@@ -234,4 +234,4 @@ fn convert_to_command_pages(paths: &[Vec<Point>], width: i32, height: i32) -> Ve
     pages
 }
 
-const MAX_COMMANDS_PER_PAGE: i32 = 256;
+const MAX_COMMANDS_PER_PAGE: i32 = 2048;

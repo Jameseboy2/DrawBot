@@ -25,8 +25,8 @@ public:
 private:
     void handle_parser_result(const CommandParser &parser, ParseResult parse_result);
 
-    static constexpr size_t MAX_COMMANDS_PER_PAGE = 256;
     static constexpr uint32_t STALL_TIMEOUT_MS = 2000;
+    static constexpr size_t MAX_COMMANDS_PER_PAGE = 2048;
 
     MoveCommand m_commands[MAX_COMMANDS_PER_PAGE];
     size_t m_command_count = 0;
