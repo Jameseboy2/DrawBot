@@ -18,8 +18,8 @@ void NetworkManager::connect() {
     WiFi.begin(ssid, password);
     Serial.print("Connecting to network");
     while (WiFi.status() != WL_CONNECTED) {
-        delay(200);
-        Serial.print(".");
+        delay(500);
+        Serial.print(WiFi.status());
     }
     Serial.print("\nConnected.");
 }
