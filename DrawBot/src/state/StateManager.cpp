@@ -11,7 +11,6 @@ StateManager::StateManager()
       m_needs_next_page(false),
       m_next_page_number(0),
       m_reset_waiting_to_go_home(false) {
-    NetworkManager::connect();
 }
 
 BotState StateManager::get_bot_state() const {
@@ -32,6 +31,7 @@ void StateManager::set_bot_state(const BotState bot_state) {
 }
 
 void StateManager::handle_ready_button_pressed() {
+    Serial.println("handle_ready_button_pressed");
     if (m_bot_state == BotState::AwaitingReadyButton) {
         set_bot_state(BotState::ReadyForJob);
     } else {
@@ -47,10 +47,7 @@ void StateManager::poll_server_if_due() {
         m_needs_next_page = false;
         m_last_poll_time = millis();
 
-        CommandPage &inactive_page = m_command_page_b;
-        if (m_using_page_a) {
-            inactive_page = m_command_page_a;
-        }
+        CommandPage &inactive_page = m_using_page_a ? m_command_page_b : m_command_page_a;
 
         m_network_manager.request_command_page(m_next_page_number++, inactive_page);
     } else {
@@ -97,20 +94,12 @@ void StateManager::move_half_pulse() {
 
     if (m_bot_state == BotState::Working) {
         if (!m_position_manager.movement_is_in_progress()) {
-            CommandPage *current_page = &m_command_page_b;
-            if (m_using_page_a) {
-                current_page = &m_command_page_a;
-            }
+            CommandPage *current_page = m_using_page_a ? &m_command_page_a : &m_command_page_b;
 
             if (current_page->empty()) {
                 m_needs_next_page = true;
                 m_using_page_a = !m_using_page_a;
-
-                if (m_using_page_a) {
-                    current_page = &m_command_page_a;
-                } else {
-                    current_page = &m_command_page_b;
-                }
+                current_page = m_using_page_a ? &m_command_page_a : &m_command_page_b;
 
                 if (current_page->empty()) {
                     set_bot_state(BotState::Resetting);
@@ -132,6 +121,11 @@ void StateManager::move_half_pulse() {
             const auto next_command_point = next_command->to_board_point(
                 current_page->get_image_width(), current_page->get_image_height()
             );
+            Serial.printf(
+                "Starting command %c%i,%i (mapped: %.3f,%.3f)\n",
+                next_command->type, next_command->x, next_command->y, next_command_point.x, next_command_point.y
+            );
+
             // TODO: handle marker up/down
             if (next_command->type == 'M') {
                 m_position_manager.begin_move_to_point(next_command_point); // move

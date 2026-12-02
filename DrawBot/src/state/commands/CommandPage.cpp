@@ -17,14 +17,15 @@ void CommandPage::parse_from_response(WiFiClient &response_stream, const int res
     if (missing_content_length_header) {
         // If we didn't get a content length header, we can't validate based on that, but we can probably
         // still parse just fine.
+        Serial.println("CPP warning: No content length header.");
         remaining = INT_MAX;
     }
 
     // WiFiClient::connected() stays true while unread bytes remain, even after the server has closed.
-    while (!m_parse_failed && parser.state() != ParseState::Done && remaining > 0 && response_stream.connected()) {
+    while (!m_parse_failed && parser.state() != ParseState::Done && (remaining > 0 || response_stream.connected())) {
         int available = response_stream.available();
         if (available <= 0) {
-            if (millis() - last_receive_time > STALL_TIMEOUT_MS) {
+            if (millis() - last_receive_time > PARSE_STALL_TIMEOUT_MS) {
                 Serial.println("CPP failed: Response timed out.");
                 m_parse_failed = true;
             } else {
@@ -36,7 +37,9 @@ void CommandPage::parse_from_response(WiFiClient &response_stream, const int res
         last_receive_time = millis();
 
         while (available > 0 && remaining > 0) {
-            handle_parser_result(parser, parser.read_char(static_cast<char>(response_stream.read())));
+            const char next_char = static_cast<char>(response_stream.read());
+            Serial.print(next_char);
+            handle_parser_result(parser, parser.read_char(next_char));
 
             available--;
             remaining--;

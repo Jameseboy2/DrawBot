@@ -7,13 +7,14 @@
 #include "../secrets.h"
 
 NetworkManager::NetworkManager() {
-    m_http.setReuse(true);
+    m_http.setReuse(false);
     // Disable chunked encoding.
     m_http.useHTTP10(true);
-    m_http.setTimeout(2000);
+    m_http.setTimeout(5000);
 }
 
 void NetworkManager::connect() {
+    WiFi.setSleepMode(WIFI_NONE_SLEEP);
     // The credentials come from secrets.h, which is not committed to git.
     WiFi.begin(ssid, password);
     Serial.print("Connecting to network");
@@ -31,14 +32,27 @@ void NetworkManager::passive_poll_server(const BotState bot_state, CommandPage *
     switch (bot_state) {
         case BotState::AwaitingReadyButton:
             payload = R"({"status":"AwaitingReset"})";
+            break;
         case BotState::ReadyForJob:
             payload = R"({"status":"Available"})";
+            break;
         case BotState::Working:
         case BotState::Resetting:
             payload = R"({"status":"Working"})";
+            break;
         default:
             payload = R"({"status":"Error"})";
+            break;
     }
+
+    Serial.printf("[%lu ms] state=%d payload=%s len=%u rssi=%d wifi=%d heap=%u\n",
+                  millis(),
+                  static_cast<int>(bot_state),
+                  payload,
+                  static_cast<unsigned>(strlen(payload)),
+                  WiFi.RSSI(),
+                  WiFi.status(),
+                  EspClass::getFreeHeap());
 
     post_bot_poll(payload, command_page);
 }
@@ -49,8 +63,10 @@ void NetworkManager::passive_poll_server(const BotState bot_state, CommandPage *
 /// Should only be used when the bot state is Working. To get the first page (#0), use passive_poll_server
 /// when the bot state is ReadyForJob.
 void NetworkManager::request_command_page(const int request_page_number, CommandPage &command_page) {
+    Serial.println("Command page requested.");
+
     char payload[64];
-    snprintf(payload, sizeof(payload), R"({"status":"Working",need_page:%i})", request_page_number);
+    snprintf(payload, sizeof(payload), R"({"status":"Working","need_page":%i})", request_page_number);
 
     post_bot_poll(payload, &command_page);
 }
@@ -63,6 +79,7 @@ void NetworkManager::post_bot_poll(const char *payload, CommandPage *command_pag
     }
 
     // We use HTTP instead of HTTPS because the security is irrelevant and it saves a significant amount of memory.
+    m_client.stop();
     if (!m_http.begin(m_client, "http://uthbees.nfshost.com/drawbot/api/bot-poll")) {
         Serial.printf("[HTTP] Unable to connect to server\n");
         return;
@@ -92,4 +109,6 @@ void NetworkManager::post_bot_poll(const char *payload, CommandPage *command_pag
     }
 
     m_http.end();
+
+    Serial.printf("POST done, free heap: %i\n", EspClass::getFreeHeap());
 }

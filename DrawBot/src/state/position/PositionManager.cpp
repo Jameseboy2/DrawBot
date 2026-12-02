@@ -50,6 +50,8 @@ void PositionManager::begin_move_to_point(Point target) {
     const long delta_steps_left = target_steps_left - m_left_cable_steps;
     const long delta_steps_right = target_steps_right - m_right_cable_steps;
 
+    if (delta_steps_left == 0 && delta_steps_right == 0) return;
+
     digitalWrite(Pins::DIR_1, delta_steps_left >= 0 ? LEFT_LENGTHEN_DIR : !LEFT_LENGTHEN_DIR);
     digitalWrite(Pins::DIR_2, delta_steps_right >= 0 ? RIGHT_LENGTHEN_DIR : !RIGHT_LENGTHEN_DIR);
 
@@ -58,6 +60,10 @@ void PositionManager::begin_move_to_point(Point target) {
     // Correct once m_movement_in_progress has been fully executed.
     m_left_cable_steps = target_steps_left;
     m_right_cable_steps = target_steps_right;
+
+    Serial.printf("[begin_move_to_point] target mm=(%.1f,%.1f), target steps L=%ld R=%ld, delta steps L=%ld R=%ld\n",
+                  target.x, target.y, target_steps_left, target_steps_right,
+                  delta_steps_left, delta_steps_right);
 }
 
 void PositionManager::move_half_pulse() {
