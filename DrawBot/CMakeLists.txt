@@ -22,3 +22,5 @@ file(GLOB_RECURSE SOURCES
         "src/**/*.cpp"
         "src/**/*.h"
 )
+
+add_executable(DrawBot ${SOURCES})
