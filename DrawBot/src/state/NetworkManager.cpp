@@ -68,12 +68,21 @@ void NetworkManager::request_command_page(const int request_page_number, Command
     char payload[64];
     snprintf(payload, sizeof(payload), R"({"status":"Working","need_page":%i})", request_page_number);
 
-    post_bot_poll(payload, &command_page);
+    int times_failed = 0;
+    while (times_failed < 3) {
+        if (post_bot_poll(payload, &command_page)) {
+            break;
+        }
+        times_failed++;
+        delay(500);
+    }
 }
 
 /// Posts to /bot-poll with the specified payload. Parses into command_page, if a command page is received
 /// and command_page is provided.
-void NetworkManager::post_bot_poll(const char *payload, CommandPage *command_page) {
+///
+/// Returns a bool indicating whether the request succeeded.
+bool NetworkManager::post_bot_poll(const char *payload, CommandPage *command_page) {
     if (WiFi.status() != WL_CONNECTED) {
         connect();
     }
@@ -82,8 +91,10 @@ void NetworkManager::post_bot_poll(const char *payload, CommandPage *command_pag
     m_client.stop();
     if (!m_http.begin(m_client, "http://uthbees.nfshost.com/drawbot/api/bot-poll")) {
         Serial.printf("[HTTP] Unable to connect to server\n");
-        return;
+        return false;
     }
+
+    bool failed = false;
 
     m_http.addHeader("Content-Type", "application/json");
     Serial.print("[HTTP] Sending POST request to /bot-poll...\n");
@@ -99,16 +110,21 @@ void NetworkManager::post_bot_poll(const char *payload, CommandPage *command_pag
         if (response_code == HTTP_CODE_OK) {
             if (command_page != nullptr) {
                 command_page->parse_from_response(m_http.getStream(), m_http.getSize());
+                if (command_page->parse_failed()) failed = true;
             } else {
                 Serial.print(
                     "[HTTP] Error: Received page from server but command_page was nullptr. Discarding page.\n");
             }
+        } else if (response_code != HTTP_CODE_NO_CONTENT) {
+            Serial.printf("[HTTP] Error: Got unexpected response code %i.\n", response_code);
+            failed = true;
         }
     } else {
         Serial.printf("[HTTP] POST failed, error: %s\n", HTTPClient::errorToString(response_code).c_str());
+        failed = true;
     }
 
     m_http.end();
-
-    Serial.printf("POST done, free heap: %i\n", EspClass::getFreeHeap());
+    Serial.printf("\nPOST done, free heap: %i\n", EspClass::getFreeHeap());
+    return !failed;
 }

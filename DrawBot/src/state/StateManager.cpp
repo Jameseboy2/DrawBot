@@ -67,6 +67,7 @@ void StateManager::poll_server() {
 
     if (m_bot_state == BotState::ReadyForJob) {
         m_command_page_a.clear();
+        m_command_page_b.clear();
         m_network_manager.passive_poll_server(m_bot_state, &m_command_page_a);
         if (!m_command_page_a.empty()) {
             m_network_manager.request_command_page(1, m_command_page_b);

@@ -16,7 +16,7 @@ public:
     void request_command_page(int request_page_number, CommandPage &command_page);
 
 private:
-    void post_bot_poll(const char *payload, CommandPage *command_page);
+    bool post_bot_poll(const char *payload, CommandPage *command_page);
 
     WiFiClient m_client;
     HTTPClient m_http;

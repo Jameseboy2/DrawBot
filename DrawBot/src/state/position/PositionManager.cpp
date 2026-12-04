@@ -50,7 +50,10 @@ void PositionManager::begin_move_to_point(Point target) {
     const long delta_steps_left = target_steps_left - m_left_cable_steps;
     const long delta_steps_right = target_steps_right - m_right_cable_steps;
 
-    if (delta_steps_left == 0 && delta_steps_right == 0) return;
+    if (delta_steps_left == 0 && delta_steps_right == 0) {
+        mark_basic_movement_complete();
+        return;
+    }
 
     digitalWrite(Pins::DIR_1, delta_steps_left >= 0 ? LEFT_LENGTHEN_DIR : !LEFT_LENGTHEN_DIR);
     digitalWrite(Pins::DIR_2, delta_steps_right >= 0 ? RIGHT_LENGTHEN_DIR : !RIGHT_LENGTHEN_DIR);
@@ -92,15 +95,19 @@ void PositionManager::move_half_pulse() {
 
         movement.iteration++;
         if (movement.iteration >= movement.max_steps) {
-            m_basic_movement_in_progress.reset();
-            if (m_straight_movement_in_progress.has_value()) {
-                const auto next_point = m_straight_movement_in_progress->get_next_point();
-                if (next_point.has_value()) {
-                    begin_move_to_point(*next_point);
-                } else {
-                    m_straight_movement_in_progress.reset();
-                }
-            }
+            mark_basic_movement_complete();
+        }
+    }
+}
+
+void PositionManager::mark_basic_movement_complete() {
+    m_basic_movement_in_progress.reset();
+    if (m_straight_movement_in_progress.has_value()) {
+        const auto next_point = m_straight_movement_in_progress->get_next_point();
+        if (next_point.has_value()) {
+            begin_move_to_point(*next_point);
+        } else {
+            m_straight_movement_in_progress.reset();
         }
     }
 }
@@ -157,9 +164,7 @@ Point PositionManager::current_position() const {
                                  + width_diff * width_diff
                              ) / (2.0f * width_diff);
 
-    const float hooks_y = (
-        std::sqrt(std::max(0.0f, left_side * left_side - left_hook_x * left_hook_x))
-    );
+    const float hooks_y = std::sqrt(std::max(0.0f, left_side * left_side - left_hook_x * left_hook_x));
 
     return {left_hook_x + BOT_CABLE_HOOK_OFFSET_X_MM, hooks_y + BOT_CABLE_HOOK_OFFSET_Y_MM};
 }

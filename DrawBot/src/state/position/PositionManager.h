@@ -28,6 +28,8 @@ private:
     std::optional<BasicMovementInProgress> m_basic_movement_in_progress;
     std::optional<StraightMovementInProgress> m_straight_movement_in_progress;
 
+    void mark_basic_movement_complete();
+
     static void clamp_point_to_safe_area(Point &point);
 
     [[nodiscard]] static float get_left_cable_len_mm(float x, float y);
