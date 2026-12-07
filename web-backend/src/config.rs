@@ -6,9 +6,8 @@ use std::sync::OnceLock;
 pub struct Config {
     /// Strength of image blurring. Must be odd. Values above 9 start to drop important details.
     pub blur_strength: i32,
-    /// Line smoothing: higher = smoother/fewer points, lower = more detailed.
-    /// Values above ~0.0002–0.001 produce straight-line artifacts.
-    pub smoothing_epsilon: f64,
+    /// Douglas-Peucker smoothing tolerance in pixels. 1.0 removes staircase noise, raise for fewer points.
+    pub smoothing_epsilon_px: f64,
     /// Minimum arc perimeter in pixels. Smaller arcs are discarded.
     pub min_arc_perimeter: f64,
 }
@@ -29,7 +28,7 @@ impl Config {
 
         Self {
             blur_strength,
-            smoothing_epsilon: Self::env_or("SMOOTHING_EPSILON", 0.0002),
+            smoothing_epsilon_px: Self::env_or("SMOOTHING_EPSILON_PX", 1.0),
             min_arc_perimeter: Self::env_or("MIN_ARC_PERIMETER", 15.0),
         }
     }

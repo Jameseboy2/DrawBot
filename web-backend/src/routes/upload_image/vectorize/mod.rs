@@ -9,15 +9,11 @@ use opencv::{
     ximgproc,
 };
 
-use crate::routes::upload_image::vectorize::trace_skeleton::trace_skeleton;
 #[cfg(feature = "server")]
 use opencv::geometry::approx_poly_dp;
-#[cfg(feature = "server")]
-use opencv::geometry::arc_length;
 #[cfg(not(feature = "server"))]
 use opencv::imgproc::approx_poly_dp;
-#[cfg(not(feature = "server"))]
-use opencv::imgproc::arc_length;
+use trace_skeleton::trace_skeleton;
 
 #[allow(clippy::missing_errors_doc)]
 pub fn vectorize_image(image_bytes: &impl ToInputArray) -> Result<Vec<String>> {
@@ -77,19 +73,21 @@ pub fn vectorize_image(image_bytes: &impl ToInputArray) -> Result<Vec<String>> {
     let mut smoothed_contours = Vector::<Vector<Point>>::new();
 
     for stroke in strokes {
-        let stroke = Vector::<Point>::from_iter(stroke);
-        let closed = stroke.get(0)? == stroke.get(stroke.len() - 1)?;
-
-        let perimeter = arc_length(&stroke, closed)?;
-        // Threshold in pixels (tweak based on resolution/board size)
-        if perimeter < config.min_arc_perimeter {
+        if stroke.len() < 2 {
             continue;
         }
+        let stroke = Vector::<Point>::from_iter(stroke);
+        let closed = stroke.len() > 3 && stroke.get(0)? == stroke.get(stroke.len() - 1)?;
 
-        // Apply Douglas-Peucker approximation to smooth the curve.
-        let epsilon = config.smoothing_epsilon * perimeter;
+        // Each stroke is only a piece of the drawing, so smooth with an absolute tolerance in pixels.
         let mut approx = Vector::<Point>::new();
-        approx_poly_dp(&stroke, &mut approx, epsilon, closed)?;
+        approx_poly_dp(&stroke, &mut approx, config.smoothing_epsilon_px, closed)?;
+
+        // approx_poly_dp returns a closed polygon as a cyclic vertex list with no repeated end point,
+        // so re-add the start to draw the final edge.
+        if closed && approx.len() > 1 {
+            approx.push(approx.get(0)?);
+        }
 
         if !approx.is_empty() {
             smoothed_contours.push(approx);

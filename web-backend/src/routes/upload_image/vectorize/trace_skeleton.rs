@@ -1,7 +1,9 @@
 use opencv::Result;
 use opencv::core::Point;
+use opencv::imgproc::{CC_STAT_AREA, connected_components_with_stats};
 use opencv::prelude::*;
 
+#[allow(clippy::missing_errors_doc, clippy::filter_map_bool_then)]
 pub fn trace_skeleton(thinned: &Mat) -> Result<Vec<Vec<Point>>> {
     let skeleton = Skeleton::from_mat(thinned)?;
     let mut tracer = Tracer::new(&skeleton);
@@ -22,18 +24,6 @@ pub fn trace_skeleton(thinned: &Mat) -> Result<Vec<Vec<Point>>> {
     Ok(strokes)
 }
 
-/// Neighbors in clockwise order, so adjacent entries are adjacent pixels.
-const NEIGHBOR_RING: [(i32, i32); 8] = [
-    (-1, -1),
-    (0, -1),
-    (1, -1),
-    (1, 0),
-    (1, 1),
-    (0, 1),
-    (-1, 1),
-    (-1, 0),
-];
-
 /// A read-only view of a thinned (1px wide) binary image.
 struct Skeleton {
     width: i32,
@@ -41,12 +31,39 @@ struct Skeleton {
     pixels: Vec<bool>,
 }
 
+#[allow(clippy::cast_sign_loss, clippy::cast_possible_truncation)]
 impl Skeleton {
     fn from_mat(mat: &Mat) -> Result<Self> {
+        let config = crate::config::config();
+
+        let mut labels = Mat::default();
+        let mut stats = Mat::default();
+        let mut centroids = Mat::default();
+        let label_count = connected_components_with_stats(
+            mat,
+            &mut labels,
+            &mut stats,
+            &mut centroids,
+            8,
+            opencv::core::CV_32S,
+        )?;
+
+        // Label 0 is the background.
+        let keep: Vec<bool> = (0..label_count)
+            .map(|label| {
+                let area = *stats.at_2d::<i32>(label, CC_STAT_AREA)?;
+                Ok(label != 0 && area >= config.min_arc_perimeter as i32)
+            })
+            .collect::<Result<_>>()?;
+
         Ok(Self {
             width: mat.cols(),
             height: mat.rows(),
-            pixels: mat.data_bytes()?.iter().map(|&v| v != 0).collect(),
+            pixels: labels
+                .data_typed::<i32>()?
+                .iter()
+                .map(|&label| keep[label as usize])
+                .collect(),
         })
     }
 
@@ -71,7 +88,7 @@ impl Skeleton {
 
     /// Get set pixels among the 8 surrounding `p`.
     fn neighbors(&self, point: Point) -> impl Iterator<Item = Point> + '_ {
-        NEIGHBOR_RING
+        WALK_STEPS
             .iter()
             .map(move |&(dx, dy)| Point::new(point.x + dx, point.y + dy))
             .filter(|&neighbor| self.point_is_set(neighbor))
@@ -154,7 +171,7 @@ impl<'a> Tracer<'a> {
         path.extend(forward);
 
         // The walk can't revisit pixels, so a loop ends one pixel short of its start.
-        if are_adjacent(path[0], path[path.len() - 1]) {
+        if path.len() > 3 && are_adjacent(path[0], path[path.len() - 1]) {
             path.push(path[0]);
         }
         path
@@ -164,3 +181,26 @@ impl<'a> Tracer<'a> {
 fn are_adjacent(a: Point, b: Point) -> bool {
     (a.x - b.x).abs().max((a.y - b.y).abs()) == 1
 }
+
+/// Neighbors in clockwise order, so adjacent entries are adjacent pixels.
+const NEIGHBOR_RING: [(i32, i32); 8] = [
+    (-1, -1),
+    (0, -1),
+    (1, -1),
+    (1, 0),
+    (1, 1),
+    (0, 1),
+    (-1, 1),
+    (-1, 0),
+];
+
+const WALK_STEPS: [(i32, i32); 8] = [
+    (1, 0),
+    (-1, 0),
+    (0, 1),
+    (0, -1),
+    (1, 1),
+    (-1, 1),
+    (1, -1),
+    (-1, -1),
+];
