@@ -14,6 +14,7 @@ include_directories(
         "${USER_HOME}/.arduino15/packages/esp8266/hardware/esp8266/3.1.1/tools/sdk/include"
         "${USER_HOME}/.arduino15/packages/esp8266/hardware/esp8266/3.1.1/libraries/ESP8266WiFi/src"
         "${USER_HOME}/.arduino15/packages/esp8266/hardware/esp8266/3.1.1/libraries/ESP8266HTTPClient/src"
+        "${USER_HOME}/.arduino15/packages/esp8266/hardware/esp8266/3.1.1/libraries/Servo/src"
 )
 
 # Tell CLion to index all source and header files in the project

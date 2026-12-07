@@ -11,6 +11,7 @@ StateManager::StateManager()
       m_needs_next_page(false),
       m_next_page_number(0),
       m_reset_waiting_to_go_home(false) {
+    // m_arm_servo.write(ARM_EXTENDED_DEGREES);
 }
 
 BotState StateManager::get_bot_state() const {
@@ -52,7 +53,7 @@ void StateManager::poll_server_if_due() {
         m_network_manager.request_command_page(m_next_page_number++, inactive_page);
     } else {
         unsigned long poll_interval_ms = 5000;
-        if (m_bot_state == BotState::Working) {
+        if (m_bot_state == BotState::Working | m_bot_state == BotState::Resetting) {
             poll_interval_ms = 50000;
         }
 
@@ -87,6 +88,7 @@ void StateManager::move_half_pulse() {
             m_position_manager.move_half_pulse();
         } else if (m_reset_waiting_to_go_home) {
             m_reset_waiting_to_go_home = false;
+            // m_arm_servo.write(ARM_EXTENDED_DEGREES);
             m_position_manager.begin_move_to_home();
         } else {
             set_bot_state(BotState::AwaitingReadyButton);
@@ -127,11 +129,12 @@ void StateManager::move_half_pulse() {
                 next_command->type, next_command->x, next_command->y, next_command_point.x, next_command_point.y
             );
 
-            // TODO: handle marker up/down
             if (next_command->type == 'M') {
-                m_position_manager.begin_move_to_point(next_command_point); // move
+                //m_arm_servo.write(ARM_EXTENDED_DEGREES); // move
+                m_position_manager.begin_move_to_point(next_command_point);
             } else if (next_command->type == 'L') {
-                m_position_manager.begin_straight_move_to_point(next_command_point); // line
+                //m_arm_servo.write(ARM_RETRACTED_DEGREES); // line
+                m_position_manager.begin_straight_move_to_point(next_command_point);
             } else {
                 Serial.printf(
                     "ERROR: StateManager::move_half_pulse: next_command_type not supported (%c)\n",

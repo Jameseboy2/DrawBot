@@ -1,7 +1,7 @@
 #pragma once
 #include <Arduino.h>
 
-// Note: Caution with using D4 and D8. D0 is free for the marker servo.
+// Note: Caution with using D4 and D8.
 
 class Pins {
 public:
@@ -16,4 +16,6 @@ public:
     // The button toggles "ready" mode and the LED is on when the bot is "ready".
     static constexpr int READY_BUTTON = D5;
     static constexpr int READY_LED = LED_BUILTIN;
+
+    static constexpr int ARM_SERVO = D0;
 };
