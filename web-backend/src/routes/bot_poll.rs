@@ -95,8 +95,10 @@ pub async fn handle(
         StatusArg::AwaitingReset => {
             let mut bot_status_manager = app_state.bot_status_manager().lock().await;
 
-            bot_status_manager.clear_pending_job();
-            bot_status_manager.set_status(BotStatus::AwaitingReset);
+            if bot_status_manager.status() != BotStatus::AwaitingResetWithJobPending {
+                bot_status_manager.clear_pending_job();
+                bot_status_manager.set_status(BotStatus::AwaitingReset);
+            }
 
             StatusCode::NO_CONTENT.into_response()
         }
