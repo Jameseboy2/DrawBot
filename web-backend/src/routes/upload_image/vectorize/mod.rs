@@ -1,3 +1,5 @@
+pub mod trace_skeleton;
+
 use opencv::core::ToInputArray;
 use opencv::{
     Result,
@@ -7,6 +9,7 @@ use opencv::{
     ximgproc,
 };
 
+use crate::routes::upload_image::vectorize::trace_skeleton::trace_skeleton;
 #[cfg(feature = "server")]
 use opencv::geometry::approx_poly_dp;
 #[cfg(feature = "server")]
@@ -69,22 +72,16 @@ pub fn vectorize_image(image_bytes: &impl ToInputArray) -> Result<Vec<String>> {
 
     tracing::debug!("Beginning image contour processing.");
     let edges = &extract_centerline_contours(&blurred)?;
+    let strokes = trace_skeleton(edges)?;
 
-    let mut raw_contours = Vector::<Vector<Point>>::new();
-    imgproc::find_contours(
-        &edges,
-        &mut raw_contours,
-        imgproc::RETR_LIST,
-        imgproc::CHAIN_APPROX_SIMPLE,
-        Point::new(0, 0),
-    )?;
-
-    tracing::debug!("Smoothing image contours.");
     let mut smoothed_contours = Vector::<Vector<Point>>::new();
 
-    for contour in raw_contours {
-        // Filter out tiny noise contours based on arc length (perimeter).
-        let perimeter = arc_length(&contour, true)?;
+    for stroke in strokes {
+        let stroke = Vector::<Point>::from_iter(stroke);
+        let closed = stroke.get(0)? == stroke.get(stroke.len() - 1)?;
+
+        let perimeter = arc_length(&stroke, closed)?;
+        // Threshold in pixels (tweak based on resolution/board size)
         if perimeter < config.min_arc_perimeter {
             continue;
         }
@@ -92,7 +89,7 @@ pub fn vectorize_image(image_bytes: &impl ToInputArray) -> Result<Vec<String>> {
         // Apply Douglas-Peucker approximation to smooth the curve.
         let epsilon = config.smoothing_epsilon * perimeter;
         let mut approx = Vector::<Point>::new();
-        approx_poly_dp(&contour, &mut approx, epsilon, true)?;
+        approx_poly_dp(&stroke, &mut approx, epsilon, closed)?;
 
         if !approx.is_empty() {
             smoothed_contours.push(approx);
