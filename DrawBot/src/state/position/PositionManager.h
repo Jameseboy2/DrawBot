@@ -53,7 +53,7 @@ public:
     static constexpr float BOT_CABLE_HOOK_OFFSET_X_MM = 23.0; // the offset of one cable hook from the center
     static constexpr float BOT_CABLE_HOOK_OFFSET_Y_MM = 28.6;
     static constexpr float SPOOL_DIAMETER_MM = 12.7;
-    static constexpr float STEPS_PER_REVOLUTION = 1600.0;
+    static constexpr float STEPS_PER_REVOLUTION = 800.0;
     static constexpr float HOME_X_MM = 305.0; // 1 foot
     static constexpr float HOME_Y_MM = 305.0; // 1 foot
 

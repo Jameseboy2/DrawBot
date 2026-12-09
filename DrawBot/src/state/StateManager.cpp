@@ -11,7 +11,9 @@ StateManager::StateManager()
       m_needs_next_page(false),
       m_next_page_number(0),
       m_reset_waiting_to_go_home(false) {
-    // m_arm_servo.write(ARM_EXTENDED_DEGREES);
+    m_arm_servo.attach(Pins::ARM_SERVO);
+    m_arm_extended = true;
+    m_arm_servo.write(ARM_EXTENDED_DEGREES);
 }
 
 BotState StateManager::get_bot_state() const {
@@ -29,6 +31,16 @@ void StateManager::set_bot_state(const BotState bot_state) {
     }
 
     poll_server();
+}
+
+void StateManager::set_arm_extended(const bool extended) {
+    if (extended && !m_arm_extended) {
+        m_arm_extended = true;
+        m_arm_servo.write(ARM_EXTENDED_DEGREES);
+    } else if (!extended && m_arm_extended) {
+        m_arm_extended = false;
+        m_arm_servo.write(ARM_RETRACTED_DEGREES);
+    }
 }
 
 void StateManager::handle_ready_button_pressed() {
@@ -88,7 +100,7 @@ void StateManager::move_half_pulse() {
             m_position_manager.move_half_pulse();
         } else if (m_reset_waiting_to_go_home) {
             m_reset_waiting_to_go_home = false;
-            // m_arm_servo.write(ARM_EXTENDED_DEGREES);
+            set_arm_extended(true);
             m_position_manager.begin_move_to_home();
         } else {
             set_bot_state(BotState::AwaitingReadyButton);
@@ -106,6 +118,7 @@ void StateManager::move_half_pulse() {
 
                 if (current_page->empty()) {
                     set_bot_state(BotState::Resetting);
+                    set_arm_extended(true);
                     m_position_manager.begin_move_to_home();
                     m_position_manager.move_half_pulse();
                     return;
@@ -116,6 +129,7 @@ void StateManager::move_half_pulse() {
             if (next_command == nullptr) {
                 Serial.println("ERROR: StateManager::move_half_pulse: next_command is nullptr");
                 set_bot_state(BotState::Resetting);
+                set_arm_extended(true);
                 m_position_manager.begin_move_to_home();
                 m_position_manager.move_half_pulse();
                 return;
@@ -130,10 +144,15 @@ void StateManager::move_half_pulse() {
             );
 
             if (next_command->type == 'M') {
-                //m_arm_servo.write(ARM_EXTENDED_DEGREES); // move
+                // Move
+                set_arm_extended(true);
                 m_position_manager.begin_move_to_point(next_command_point);
             } else if (next_command->type == 'L') {
-                //m_arm_servo.write(ARM_RETRACTED_DEGREES); // line
+                // Line
+                if (m_arm_extended) {
+                    set_arm_extended(false);
+                    delay(500); // wait for the carriage to stabilize
+                }
                 m_position_manager.begin_straight_move_to_point(next_command_point);
             } else {
                 Serial.printf(

@@ -1,6 +1,6 @@
 #pragma once
 
-// #include <Servo.h>
+#include <Servo.h>
 
 #include "BotState.h"
 #include "NetworkManager.h"
@@ -21,12 +21,15 @@ public:
     void move_half_pulse();
 
 private:
+    void set_arm_extended(bool extended);
+
     void poll_server();
 
     BotState m_bot_state;
     NetworkManager m_network_manager;
     PositionManager m_position_manager;
-    // static Servo m_arm_servo;
+    Servo m_arm_servo;
+    bool m_arm_extended;
     unsigned long m_last_poll_time;
 
     CommandPage m_command_page_a;
@@ -37,5 +40,5 @@ private:
     bool m_reset_waiting_to_go_home;
 
     static int constexpr ARM_EXTENDED_DEGREES = 0;
-    static int constexpr ARM_RETRACTED_DEGREES = 180;
+    static int constexpr ARM_RETRACTED_DEGREES = 60;
 };
