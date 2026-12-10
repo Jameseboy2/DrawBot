@@ -151,7 +151,7 @@ void StateManager::move_half_pulse() {
                 // Line
                 if (m_arm_extended) {
                     set_arm_extended(false);
-                    delay(500); // wait for the carriage to stabilize
+                    delay(1000); // wait for the carriage to stabilize
                 }
                 m_position_manager.begin_straight_move_to_point(next_command_point);
             } else {

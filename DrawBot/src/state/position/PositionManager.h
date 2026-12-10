@@ -49,7 +49,10 @@ private:
 public:
     static constexpr float BOARD_WIDTH_MM = 1825.0; // motor center to motor center
     static constexpr float BOARD_HEIGHT_MM = 1250.0;
-    static constexpr float BOARD_EDGE_SAFETY_MARGIN_MM = 300.0;
+    static constexpr float BOARD_TOP_SAFETY_MARGIN_MM = 150.0;
+    static constexpr float BOARD_LEFT_SAFETY_MARGIN_MM = 300.0;
+    static constexpr float BOARD_RIGHT_SAFETY_MARGIN_MM = 300.0;
+    static constexpr float BOARD_BOTTOM_SAFETY_MARGIN_MM = 450.0;
     static constexpr float BOT_CABLE_HOOK_OFFSET_X_MM = 23.0; // the offset of one cable hook from the center
     static constexpr float BOT_CABLE_HOOK_OFFSET_Y_MM = 28.6;
     static constexpr float SPOOL_DIAMETER_MM = 12.7;

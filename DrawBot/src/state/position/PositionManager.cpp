@@ -117,8 +117,8 @@ void PositionManager::begin_move_to_home() {
 }
 
 void PositionManager::clamp_point_to_safe_area(Point &point) {
-    point.x = std::clamp(point.x, BOARD_EDGE_SAFETY_MARGIN_MM, BOARD_WIDTH_MM - BOARD_EDGE_SAFETY_MARGIN_MM);
-    point.y = std::clamp(point.y, BOARD_EDGE_SAFETY_MARGIN_MM, BOARD_HEIGHT_MM - BOARD_EDGE_SAFETY_MARGIN_MM);
+    point.x = std::clamp(point.x, BOARD_LEFT_SAFETY_MARGIN_MM, BOARD_WIDTH_MM - BOARD_RIGHT_SAFETY_MARGIN_MM);
+    point.y = std::clamp(point.y, BOARD_TOP_SAFETY_MARGIN_MM, BOARD_HEIGHT_MM - BOARD_BOTTOM_SAFETY_MARGIN_MM);
 }
 
 float PositionManager::get_left_cable_len_mm(const float x, const float y) {
